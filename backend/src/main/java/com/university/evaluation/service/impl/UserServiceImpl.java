@@ -77,6 +77,33 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         return success ? ResponseResult.success("密码修改成功") : ResponseResult.failure("密码修改失败，请稍后再试");
     }
 
+    @Override
+    public ResponseResult<Void> updateUserAvatar(Long userId, String avatarUrl) {
+        try {
+            User user = getById(userId);
+            if (user == null) {
+                return ResponseResult.failure(404, "用户不存在");
+            }
+            
+            // 使用UpdateWrapper精确更新avatar字段
+            UpdateWrapper<User> updateWrapper = new UpdateWrapper<>();
+            updateWrapper.eq("id", userId);
+            updateWrapper.set("avatar", avatarUrl);
+            
+            boolean success = update(updateWrapper);
+            if (success) {
+                log.info("用户 {} 头像更新成功: {}", userId, avatarUrl);
+                return ResponseResult.success("头像更新成功");
+            } else {
+                log.error("用户 {} 头像更新失败", userId);
+                return ResponseResult.failure("头像更新失败");
+            }
+        } catch (Exception e) {
+            log.error("更新用户头像异常: {}", e.getMessage(), e);
+            return ResponseResult.failure("系统异常，请稍后再试");
+        }
+    }
+
     /**
      * 重置密码 (管理员操作)
      */
@@ -181,11 +208,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 updateWrapper.set("address", updateUserDTO.getAddress());
                 hasUpdate = true;
             }
-            if (StringUtils.hasText(updateUserDTO.getAvatar())) {
-                updateWrapper.set("avatar", updateUserDTO.getAvatar());
-                hasUpdate = true;
-                log.info("准备更新用户 {} 的头像，数据长度: {}", userId, updateUserDTO.getAvatar().length());
-            }
+            // 注意：移除avatar字段的更新逻辑，头像现在通过专门的文件上传接口处理
             if (StringUtils.hasText(updateUserDTO.getClassName())) {
                 updateWrapper.set("class_name", updateUserDTO.getClassName());
                 hasUpdate = true;

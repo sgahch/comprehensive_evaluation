@@ -1,5 +1,6 @@
 package com.university.evaluation.utils;
 
+import com.university.evaluation.constants.Const;
 import com.university.evaluation.enums.UploadEnum;
 import com.university.evaluation.exception.FileUploadException;
 import io.minio.*;
@@ -21,7 +22,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
 /**
- * @author kuailemao
+ * @author Ynchen
  * <p>
  * 创建时间：2023/12/26 19:16
  * 文件上传工具类

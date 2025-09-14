@@ -20,6 +20,9 @@ public interface UserService extends IService<User> {
     // 修改密码
     ResponseResult<Void> updatePassword(Long userId, String oldPassword, String newPassword);
 
+    // 更新用户头像
+    ResponseResult<Void> updateUserAvatar(Long userId, String avatarUrl);
+
     // 重置密码
     ResponseResult<Void> resetPassword(Long userId, String newPassword);
 

@@ -17,6 +17,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -113,6 +114,30 @@ public class UserController {
         String newPassword = passwordRequest.get("newPassword");
         log.info("接收到修改密码请求: {}", currentUser.getStudentId());
         return userService.updatePassword(currentUser.getId(), oldPassword, newPassword);
+    }
+
+    @Operation(summary = "更新当前用户头像", description = "更新当前登录用户的头像URL")
+    @PutMapping("/avatar")
+    public ResponseResult<Void> updateAvatar(@RequestBody Map<String, String> avatarRequest) {
+        log.info("接收到更新头像请求，请求体: {}", avatarRequest);
+        
+        User currentUser = getCurrentUser();
+        if (currentUser == null) {
+            log.error("更新头像失败：未授权或无法找到用户信息");
+            return ResponseResult.failure(401, "未授权或无法找到用户信息");
+        }
+        
+        String avatarUrl = avatarRequest.get("avatarUrl");
+        log.info("用户 {} 请求更新头像为URL: {}", currentUser.getStudentId(), avatarUrl);
+        
+        if (!StringUtils.hasText(avatarUrl)) {
+            log.error("更新头像失败：头像URL为空");
+            return ResponseResult.failure(400, "头像URL不能为空");
+        }
+        
+        ResponseResult<Void> result = userService.updateUserAvatar(currentUser.getId(), avatarUrl);
+        log.info("更新头像结果: {}", result.isSuccess() ? "成功" : "失败");
+        return result;
     }
 
     // --- 密码找回与重置 ---

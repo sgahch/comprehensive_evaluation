@@ -5,6 +5,7 @@ import "element-plus/dist/index.css";
 import router from "./router";
 import "./style.css";
 import App from "./App.vue";
+import { useThemeStore } from "./store";
 
 // 导入所有 Element Plus 图标
 import * as ElementPlusIconsVue from "@element-plus/icons-vue";
@@ -18,9 +19,14 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 }
 
 // 安装插件
-app.use(createPinia());
+const pinia = createPinia();
+app.use(pinia);
 app.use(router);
 app.use(ElementPlus);
 
 // 挂载应用
 app.mount("#app");
+
+// 在应用挂载后初始化主题
+const themeStore = useThemeStore();
+themeStore.loadTheme();

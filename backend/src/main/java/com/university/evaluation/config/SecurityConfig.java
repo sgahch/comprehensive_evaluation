@@ -46,6 +46,8 @@ public class SecurityConfig {
                 // (3) 配置URL的授权规则
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/user/login", "/user/register").permitAll()
+                        // 允许文件上传接口无需认证访问
+                        .requestMatchers("/file/**").permitAll()
                         // 允许Swagger文档相关路径无需认证访问
                         .requestMatchers("/swagger-ui/**",
                                 "/v3/api-docs/**",

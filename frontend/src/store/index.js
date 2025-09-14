@@ -1,5 +1,8 @@
 import { defineStore } from 'pinia'
 
+// 导出主题store
+export { useThemeStore } from './theme.js'
+
 // 用户相关状态管理
 export const useUserStore = defineStore('user', {
   state: () => ({

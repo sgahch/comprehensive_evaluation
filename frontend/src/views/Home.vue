@@ -1,144 +1,303 @@
 <template>
-  <el-container class="home-container">
-    <!-- 顶部导航栏 -->
-    <el-header class="home-header">
-      <div class="header-left">
-        <el-button type="text" class="menu-toggle-btn" @click="toggleMenu">
-          <el-icon><Menu /></el-icon>
-        </el-button>
-        <span class="system-title">大学生综合测评系统</span>
-      </div>
-      <div class="header-right">
-        <!-- 通知图标 -->
-        <el-dropdown class="notification-dropdown">
-          <el-button type="text" class="notification-btn">
-            <el-icon><Bell /></el-icon>
-            <el-badge :value="unreadNotifications" class="notification-badge" />
-          </el-button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <!-- ... 通知下拉内容 ... -->
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-
-        <!-- 用户信息 -->
-        <el-dropdown class="user-dropdown">
-          <span class="user-info">
-            <el-avatar :src="userAvatar" class="user-avatar">{{ userName.charAt(0) }}</el-avatar>
-            <span class="user-name">{{ userName }}</span>
-            <el-icon class="el-icon--right"><arrow-down /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item @click="goToProfile">个人信息</el-dropdown-item>
-              <el-dropdown-item @click="changePassword">修改密码</el-dropdown-item>
-              <el-dropdown-item divided @click="handleLogout">退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </el-header>
-
-    <el-container class="home-body">
-      <!-- 侧边栏 -->
-      <el-aside class="home-sidebar" :width="menuCollapsed ? '64px' : '200px'">
-        <el-scrollbar>
-          <el-menu :default-active="activeMenu" class="sidebar-menu" :collapse="menuCollapsed" router>
-            <!-- 学生菜单 -->
-            <template v-if="userRoleId === 2">
-              <el-menu-item index="/student/dashboard"><el-icon><Grid /></el-icon><template #title>控制台</template></el-menu-item>
-              <el-menu-item index="/student/personal-info"><el-icon><User /></el-icon><template #title>个人信息</template></el-menu-item>
-              <el-menu-item index="/student/evaluation-application"><el-icon><EditPen /></el-icon><template #title>测评填报</template></el-menu-item>
-              <el-menu-item index="/student/score-query"><el-icon><DocumentChecked /></el-icon><template #title>成绩查询</template></el-menu-item>
-              <el-menu-item index="/student/appeal"><el-icon><Warning /></el-icon><template #title>成绩申诉</template></el-menu-item>
-              <el-menu-item index="/notifications"><el-icon><Bell /></el-icon><template #title>通知公告</template></el-menu-item>
-            </template>
-
-            <!-- 管理员菜单 -->
-            <template v-if="userRoleId === 1">
-              <el-menu-item index="/admin/dashboard"><el-icon><Grid /></el-icon><template #title>控制台</template></el-menu-item>
-              <!-- ... 其他管理员菜单 ... -->
-            </template>
-
-            <!-- 领导菜单 -->
-            <template v-if="userRoleId === 3">
-              <el-menu-item index="/leader/dashboard"><el-icon><Grid /></el-icon><template #title>数据驾驶舱</template></el-menu-item>
-              <!-- ... 其他领导菜单 ... -->
-            </template>
-          </el-menu>
-        </el-scrollbar>
-      </el-aside>
-
-      <!-- 主内容区域 -->
-      <el-main class="home-main">
-        <router-view />
-      </el-main>
-    </el-container>
-  </el-container>
+  <div class="modern-layout" :class="{ 'dark-mode': isDarkMode }">
+    <!-- 背景装饰 -->
+    <div class="layout-background">
+      <div class="bg-decoration"></div>
+      <div class="bg-particles"></div>
+    </div>
+    
+    <!-- 侧边栏 -->
+    <ModernSidebar 
+      :is-collapsed="menuCollapsed" 
+      @toggle-theme="toggleTheme"
+    />
+    
+    <!-- 主内容区域 -->
+    <div class="main-container" :class="{ collapsed: menuCollapsed }">
+      <!-- 顶部导航栏 -->
+      <ModernHeader 
+        @toggle-menu="toggleMenu"
+        @toggle-theme="toggleTheme"
+      />
+      
+      <!-- 页面内容 -->
+      <main class="page-content">
+        <div class="content-wrapper">
+          <router-view v-slot="{ Component }">
+            <transition name="page-transition" mode="out-in">
+              <component :is="Component" />
+            </transition>
+          </router-view>
+        </div>
+      </main>
+    </div>
+    
+    <!-- 移动端遮罩 -->
+    <div 
+      v-if="!menuCollapsed" 
+      class="mobile-overlay"
+      @click="closeMobileMenu"
+    ></div>
+  </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useUserStore, useSystemStore } from '../store' // 导入依然在这里
-import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Grid, Menu, User, EditPen, DocumentChecked, Warning, Bell, ArrowDown
-  // ... 其他需要的图标
-} from '@element-plus/icons-vue'
+import { useUserStore, useSystemStore, useThemeStore } from '../store'
+import { ElMessage } from 'element-plus'
+import ModernSidebar from '../components/ModernSidebar.vue'
+import ModernHeader from '../components/ModernHeader.vue'
 
+// Router
 const router = useRouter()
 const route = useRoute()
-// [MODIFIED] 不在顶层立即调用 useStore()
-// const userStore = useUserStore()
-// const systemStore = useSystemStore()
 
-// [MODIFIED] 在 computed 属性内部调用 useStore()
-const menuCollapsed = computed(() => useSystemStore().menuCollapsed)
-const userRoleId = computed(() => useUserStore().getRoleId)
-const userName = computed(() => {
-  const userInfo = useUserStore().getUserInfo;
-  return userInfo ? userInfo.realName || userInfo.username : '用户';
-})
-const userAvatar = computed(() => useUserStore().getUserInfo?.avatar)
-const activeMenu = computed(() => route.path)
+// Store
+const userStore = useUserStore()
+const systemStore = useSystemStore()
+const themeStore = useThemeStore()
 
-// 在方法内部调用 useStore()
+// 计算属性
+const menuCollapsed = computed(() => systemStore.menuCollapsed)
+const userRoleId = computed(() => userStore.getRoleId)
+const isDarkMode = computed(() => themeStore.isDark)
+
+// 方法
 const toggleMenu = () => {
-  useSystemStore().toggleMenu()
+  systemStore.toggleMenu()
 }
 
-const handleLogout = () => {
-  ElMessageBox.confirm('确定要退出登录吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    useUserStore().logout() // 在这里调用
-    ElMessage.success('已成功退出登录')
-  }).catch(() => {})
+const toggleTheme = () => {
+  themeStore.toggleTheme()
 }
 
-// 在生命周期钩子内部调用 useStore()
+const closeMobileMenu = () => {
+  if (window.innerWidth <= 768) {
+    systemStore.menuCollapsed = true
+  }
+}
+
+// 生命周期
 onMounted(() => {
-  if (!useUserStore().isLoggedIn) {
+  // 加载保存的主题设置
+  themeStore.loadTheme()
+  
+  // 检查登录状态
+  if (!userStore.isLoggedIn) {
     router.push('/login')
   }
+  
+  // 监听窗口大小变化
+  const handleResize = () => {
+    if (window.innerWidth <= 768) {
+      systemStore.menuCollapsed = true
+    }
+  }
+  
+  window.addEventListener('resize', handleResize)
+  handleResize()
 })
-
-// 对于不需要响应式更新的简单数据，可以保持原样
-const unreadNotifications = ref(3)
-const notifications = ref([ /* ... */ ])
-
-// 其他普通函数
-const goToProfile = () => { /* ... */ }
-const goToNotifications = () => router.push('/notifications')
-const changePassword = () => { /* ... */ }
-const formatTime = (timestamp) => { /* ... */ }
-
 </script>
 
 <style scoped>
-/* 您的样式代码无需修改 */
+/* 现代化布局样式 */
+.modern-layout {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg-secondary);
+  position: relative;
+  overflow: hidden;
+}
+
+/* 背景装饰 */
+.layout-background {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.bg-decoration {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 20% 80%, rgba(64, 158, 255, 0.1) 0%, transparent 50%),
+              radial-gradient(circle at 80% 20%, rgba(103, 194, 58, 0.1) 0%, transparent 50%),
+              radial-gradient(circle at 40% 40%, rgba(230, 162, 60, 0.1) 0%, transparent 50%);
+  animation: float 20s ease-in-out infinite;
+}
+
+.bg-particles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: 
+    radial-gradient(circle at 25% 25%, rgba(64, 158, 255, 0.1) 1px, transparent 1px),
+    radial-gradient(circle at 75% 75%, rgba(103, 194, 58, 0.1) 1px, transparent 1px);
+  background-size: 100px 100px, 150px 150px;
+  animation: particle-float 30s linear infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-20px); }
+}
+
+@keyframes particle-float {
+  0% { transform: translateX(0px) translateY(0px); }
+  33% { transform: translateX(30px) translateY(-30px); }
+  66% { transform: translateX(-20px) translateY(20px); }
+  100% { transform: translateX(0px) translateY(0px); }
+}
+
+/* 主内容区域 */
+.main-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-left: 280px;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  min-height: 100vh;
+}
+
+.main-container.collapsed {
+  margin-left: 80px;
+}
+
+/* 页面内容 */
+.page-content {
+  flex: 1;
+  padding: 24px;
+  background: var(--bg-secondary);
+  min-height: calc(100vh - 64px);
+  position: relative;
+}
+
+.content-wrapper {
+  max-width: 1400px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+/* 页面过渡动画 */
+.page-transition-enter-active,
+.page-transition-leave-active {
+  transition: all 0.3s ease;
+}
+
+.page-transition-enter-from {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.page-transition-leave-to {
+  opacity: 0;
+  transform: translateY(-20px);
+}
+
+/* 移动端遮罩 */
+.mobile-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+  backdrop-filter: blur(4px);
+}
+
+/* 深色模式适配 */
+.dark-mode .layout-background {
+  background: radial-gradient(circle at 20% 80%, rgba(64, 158, 255, 0.05) 0%, transparent 50%),
+              radial-gradient(circle at 80% 20%, rgba(103, 194, 58, 0.05) 0%, transparent 50%);
+}
+
+.dark-mode .bg-particles {
+  opacity: 0.3;
+}
+
+.dark-mode .page-content {
+  background: var(--bg-secondary);
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .main-container {
+    margin-left: 0;
+  }
+  
+  .main-container.collapsed {
+    margin-left: 0;
+  }
+  
+  .page-content {
+    padding: 16px;
+  }
+  
+  .mobile-overlay {
+    display: block;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-content {
+    padding: 12px;
+  }
+}
+
+/* 滚动优化 */
+.page-content {
+  scroll-behavior: smooth;
+}
+
+/* 高级动效 */
+@media (prefers-reduced-motion: no-preference) {
+  .main-container {
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .page-transition-enter-active {
+    transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  
+  .page-transition-leave-active {
+    transition: all 0.3s cubic-bezier(0.55, 0.055, 0.675, 0.19);
+  }
+}
+
+/* 无障碍支持 */
+@media (prefers-reduced-motion: reduce) {
+  .bg-decoration,
+  .bg-particles {
+    animation: none;
+  }
+  
+  .page-transition-enter-active,
+  .page-transition-leave-active {
+    transition: none;
+  }
+}
+
+/* 高对比度模式 */
+@media (prefers-contrast: high) {
+  .modern-layout {
+    border: 2px solid var(--border-dark);
+  }
+  
+  .bg-decoration,
+  .bg-particles {
+    opacity: 0.1;
+  }
+}
 </style>

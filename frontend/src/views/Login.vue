@@ -1,5 +1,17 @@
 <template>
-  <div class="login-container">
+  <div class="login-container" :class="{ 'dark-mode': isDarkMode }">
+    <!-- 主题切换按钮 -->
+    <div class="theme-toggle">
+      <el-tooltip :content="isDarkMode ? '切换到浅色模式' : '切换到深色模式'" placement="left">
+        <el-button 
+          type="text" 
+          class="theme-toggle-btn" 
+          @click="toggleTheme"
+        >
+          <el-icon><component :is="themeIcon" /></el-icon>
+        </el-button>
+      </el-tooltip>
+    </div>
     <!-- 背景装饰 -->
     <div class="login-bg">
       <div class="bg-decoration">
@@ -194,16 +206,27 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, computed } from "vue";
 import { useRouter } from "vue-router";
 // [MODIFIED] 使用绝对不会出错的相对路径
-import { useUserStore } from "../store/index.js";
+import { useUserStore, useThemeStore } from "../store/index.js";
 import { ElMessage } from "element-plus";
 import { userAPI } from "../api/user.js";
 // 图标已全局注册，无需单独导入
 
 const router = useRouter();
 const userStore = useUserStore();
+const themeStore = useThemeStore();
+const loginFormRef = ref(null);
+
+// 主题相关计算属性
+const isDarkMode = computed(() => themeStore.isDark);
+const themeIcon = computed(() => themeStore.themeIcon);
+
+// 主题切换方法
+const toggleTheme = () => {
+  themeStore.toggleTheme();
+};
 const loginFormRef = ref(null);
 
 const loginForm = reactive({
@@ -359,6 +382,46 @@ onMounted(() => {
   display: flex;
   position: relative;
   overflow: hidden;
+  transition: all var(--transition-base);
+}
+
+/* 主题切换按钮 */
+.theme-toggle {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 1000;
+}
+
+.theme-toggle-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: white;
+  font-size: 20px;
+  transition: all var(--transition-base);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.1);
+  box-shadow: var(--shadow-base);
+}
+
+/* 深色模式下的主题按钮 */
+.dark-mode .theme-toggle-btn {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.dark-mode .theme-toggle-btn:hover {
+  background: rgba(0, 0, 0, 0.5);
 }
 
 /* 背景样式 */

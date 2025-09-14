@@ -22,6 +22,16 @@ export const userAPI = {
     return http.put("/user/info", data);
   },
 
+  // 更新用户头像
+  updateAvatar(data) {
+    return http.put("/user/avatar", data);
+  },
+
+  // 上传用户头像文件
+  uploadAvatar(file) {
+    return http.upload("/file/upload/avatar", file);
+  },
+
   // 修改密码
   changePassword(data) {
     return http.put("/user/password", data);
