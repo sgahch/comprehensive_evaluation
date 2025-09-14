@@ -11,6 +11,9 @@ public interface UserService extends IService<User> {
     // 用户登录
     User login(String username, String password);
 
+    // 根据用户ID（学号/工号）查询用户
+    User findByStudentId(String studentId);
+
     // 根据用户名查询用户
     User findByUsername(String username);
 
@@ -25,4 +28,10 @@ public interface UserService extends IService<User> {
 
     // 更新用户信息
     ResponseResult<Void> updateUserInfo(Long userId, UpdateUserDTO updateUserDTO);
+
+    // 获取用户详细信息
+    ResponseResult<User> getUserInfo(Long userId);
+
+    // 根据学号获取用户详细信息
+    ResponseResult<User> getUserInfoByStudentId(String studentId);
 }

@@ -15,7 +15,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.Objects;
 import java.util.Random;
-import static com.university.evaluation.utils.StringUtils.isValidEmail;
 
 @Component
 public class SecurityUtils {

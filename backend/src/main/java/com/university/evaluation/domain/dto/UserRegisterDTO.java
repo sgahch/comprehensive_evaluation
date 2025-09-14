@@ -2,10 +2,15 @@ package com.university.evaluation.domain.dto;
 
 import lombok.Data;
 
+/**
+ * 用户注册DTO
+ * 用于封装用户注册时提交的数据
+ */
 @Data
 public class UserRegisterDTO {
-    private String username;
+    private String studentId;
     private String password;
-    // 可扩展：private String email; private String realName; 等
+
+
 }
 

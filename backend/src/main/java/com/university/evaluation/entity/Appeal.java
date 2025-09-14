@@ -4,17 +4,21 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
 @Data
 @TableName("t_appeal")
+// 申诉表
 public class Appeal implements Serializable {
 
-    private static final long serialVersionUID = 1L;
+    @Serial
+    private static final long serialVersionUID = 1L; // 序列化ID
 
     @TableId(type = IdType.AUTO)
-    private Long id;
+    private Long id;           // 申诉ID
     private Long studentId;   // 学生ID
     private Long scoreDetailId; // 关联学生成绩明细表
     private String appealReason; // 申诉理由

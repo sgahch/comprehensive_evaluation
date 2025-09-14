@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+// 评价项服务实现类
 public class EvaluationItemServiceImpl extends ServiceImpl<EvaluationItemMapper, EvaluationItem> implements EvaluationItemService {
 
     @Autowired
@@ -75,6 +76,11 @@ public class EvaluationItemServiceImpl extends ServiceImpl<EvaluationItemMapper,
         QueryWrapper<EvaluationItem> wrapper = new QueryWrapper<>();
         wrapper.eq("item_type", itemType);
         return list(wrapper);
+    }
+
+    @Override
+    public List<EvaluationItem> findBySystemIdAndParentId(Long systemId, Long parentId){
+        return evaluationItemMapper.findBySystemIdAndParentId(systemId, parentId);
     }
 
 }

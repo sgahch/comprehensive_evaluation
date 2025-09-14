@@ -1,0 +1,165 @@
+========================================
+后端实体类使用情况分析报告
+========================================
+
+一、当前数据库表结构（已存在）：
+✅ t_appeal - 申诉表
+✅ t_audit_flow - 审核流程表  
+✅ t_college_info - 学院信息表
+✅ t_evaluation_item - 考评项目表
+✅ t_evaluation_rule - 考评规则表
+✅ t_role - 角色表
+✅ t_score_record - 加分记录表
+✅ t_student_info - 学生信息表
+✅ t_sys_user - 系统用户表
+✅ t_user - 用户表（兼容旧系统）
+
+二、Controller层实体类使用情况：
+========================================
+AppealController.java
+- 使用实体：Appeal
+- 对应表：t_appeal ✅
+- 状态：正常
+
+EvaluationItemController.java  
+- 使用实体：EvaluationItem
+- 对应表：t_evaluation_item ✅
+- 状态：正常
+
+EvaluationSystemController.java
+- 使用实体：EvaluationSystem
+- 对应表：❌ 缺少 t_evaluation_system 表
+- 状态：需要创建表
+
+MaterialController.java
+- 使用实体：ScoreRecord
+- 对应表：t_score_record ✅
+- 状态：正常
+
+RoleController.java
+- 使用实体：Role
+- 对应表：t_role ✅
+- 状态：正常
+
+RuleController.java
+- 使用实体：EvaluationRule
+- 对应表：t_evaluation_rule ✅
+- 状态：正常
+
+StudentInfoController.java
+- 使用实体：StudentInfo
+- 对应表：t_student_info ✅
+- 状态：正常
+
+StudentScoreDetailController.java
+- 使用实体：StudentScoreDetail
+- 对应表：❌ 缺少 t_student_score_detail 表
+- 状态：需要创建表
+
+StudentTotalScoreController.java
+- 使用实体：StudentTotalScore
+- 对应表：❌ 缺少 t_student_total_score 表
+- 状态：需要创建表
+
+UserController.java
+- 使用实体：User
+- 对应表：t_user ✅
+- 状态：正常
+
+三、Service层实体类使用情况：
+========================================
+AppealService.java - Appeal ✅
+EvaluationItemService.java - EvaluationItem ✅
+EvaluationRuleService.java - EvaluationRule ✅
+EvaluationSystemService.java - EvaluationSystem ❌
+MaterialAuditService.java - AuditFlow ✅, ScoreRecord ✅
+RoleService.java - Role ✅
+StudentInfoService.java - StudentInfo ✅
+StudentScoreDetailService.java - StudentScoreDetail ❌
+StudentTotalScoreService.java - StudentTotalScore ❌
+UserService.java - User ✅
+
+四、Service实现层实体类使用情况：
+========================================
+AppealServiceImpl.java - Appeal ✅, StudentScoreDetail ❌
+EvaluationItemServiceImpl.java - EvaluationItem ✅
+EvaluationSystemServiceImpl.java - EvaluationSystem ❌
+RoleServiceImpl.java - Role ✅
+StudentInfoServiceImpl.java - StudentInfo ✅
+StudentScoreDetailServiceImpl.java - StudentScoreDetail ❌
+StudentTotalScoreServiceImpl.java - EvaluationItem ✅, StudentScoreDetail ❌, StudentTotalScore ❌
+UserDetailsServiceImpl.java - User ✅, Role ✅
+UserServiceImpl.java - SysUser ✅
+
+五、Mapper层实体类使用情况：
+========================================
+AppealMapper.java - Appeal ✅
+AuditFlowMapper.java - AuditFlow ✅
+EvaluationItemMapper.java - EvaluationItem ✅
+EvaluationRuleMapper.java - EvaluationRule ✅
+EvaluationSystemMapper.java - EvaluationSystem ❌
+RoleMapper.java - Role ✅
+ScoreRecordMapper.java - ScoreRecord ✅
+StudentInfoMapper.java - StudentInfo ✅
+StudentScoreDetailMapper.java - StudentScoreDetail ❌
+StudentTotalScoreMapper.java - StudentTotalScore ❌
+SysUserMapper.java - SysUser ✅
+UserMapper.java - User ✅
+
+六、缺失的数据库表（需要创建）：
+========================================
+❌ t_evaluation_system - 测评体系表
+❌ t_student_score_detail - 学生成绩明细表
+❌ t_student_total_score - 学生总成绩表
+
+七、问题分析：
+========================================
+1. 有3个实体类没有对应的数据库表
+2. 这些实体类被多个Controller和Service使用
+3. 缺少这些表会导致相关功能无法正常工作
+4. 需要根据实体类结构创建对应的数据库表
+
+八、修复优先级：
+========================================
+高优先级：
+- EvaluationSystem（测评体系）- 核心业务表
+- StudentScoreDetail（学生成绩明细）- 核心业务表
+
+中优先级：
+- StudentTotalScore（学生总成绩）- 统计汇总表
+
+九、已完成的修复工作：
+========================================
+✅ 创建了缺失的实体类：
+   - EvaluationSystem.java
+   - StudentScoreDetail.java
+   - StudentTotalScore.java
+
+✅ 创建了对应的数据库表：
+   - t_evaluation_system（测评体系表）
+   - t_student_score_detail（学生成绩明细表）
+   - t_student_total_score（学生总成绩表）
+
+✅ 添加了外键约束：
+   - 测评项目关联测评体系
+   - 成绩明细关联学生、测评体系、测评项目
+   - 总成绩关联学生、测评体系
+
+✅ 插入了初始数据：
+   - 2个测评体系（2023-2024学年两个学期）
+   - 10个测评项目（思想品德、学习成绩、社会实践、创新创业等）
+
+十、当前状态总结：
+========================================
+✅ 所有实体类都有对应的数据库表
+✅ 所有Controller、Service、Mapper都有对应的实体类
+✅ 数据库表结构完整，包含外键约束
+✅ 初始数据已准备就绪
+
+十一、下一步验证工作：
+========================================
+1. 重新执行schema.sql创建完整数据库
+2. 启动后端服务，检查是否有编译错误
+3. 测试各个Controller的API接口
+4. 验证数据库操作是否正常
+5. 检查前后端联调是否成功

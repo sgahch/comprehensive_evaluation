@@ -1,22 +1,21 @@
 package com.university.evaluation.service.impl;
-
-import com.university.evaluation.entity.Role;
 import com.university.evaluation.entity.User;
+import com.university.evaluation.entity.Role;
 import com.university.evaluation.mapper.RoleMapper;
-import com.university.evaluation.service.UserService;
+import com.university.evaluation.service.UserService; // [NEW] 推荐注入Service而不是Mapper
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.List;
-
+@Slf4j
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
-
+    // [MODIFIED] 推荐注入 Service 层，而不是直接操作 Mapper
     @Autowired
     private UserService userService;
 
@@ -25,41 +24,39 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        // 1. 从数据库中查询用户信息
-        User user = userService.findByUsername(username);
+        // Spring Security 传递过来的 "username" 参数，实际上是用户在登录框输入的“学号”
+        log.info("UserDetailsServiceImpl: 正在根据登录标识符 '{}' 加载用户...", username);
+
+        // [MODIFIED] 核心修正：调用 findByStudentId 方法，使用学号进行查询
+        User user = userService.findByStudentId(username);
+
         if (user == null) {
-            throw new UsernameNotFoundException("用户名或密码错误");
+            log.warn("UserDetailsServiceImpl: 数据库中未找到学号为 '{}' 的用户。", username);
+            throw new UsernameNotFoundException("学号或密码错误");
         }
 
-        // 2. 构建用户的权限列表
-        List<SimpleGrantedAuthority> authorities = new ArrayList<>();
+        log.info("UserDetailsServiceImpl: 成功找到用户, 学号: {}, 准备加载权限。", user.getStudentId());
 
-        // 3. 通过roleId获取角色信息，并添加到权限列表
-        // 角色键(roleKey)通常以 "ROLE_" 开头，这是Spring Security的惯例
+        // 构建用户的权限列表
+        List<SimpleGrantedAuthority> authorities = new ArrayList<>();
         if (user.getRoleId() != null) {
             Role role = roleMapper.selectById(user.getRoleId());
             if (role != null && role.getRoleKey() != null && !role.getRoleKey().trim().isEmpty()) {
-                // 例如 roleKey = "admin", 我们添加 "ROLE_ADMIN"
-                authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getRoleKey().toUpperCase()));
+                String roleKey = "ROLE_" + role.getRoleKey().toUpperCase();
+                authorities.add(new SimpleGrantedAuthority(roleKey));
+                log.info("为用户 '{}' 添加了权限: {}", user.getStudentId(), roleKey);
             }
         }
 
-        // 即使没有特定角色，也可以给一个默认权限
-        if (authorities.isEmpty()) {
-            authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
-        }
-
-
-        // 4. [FIXED] 返回Spring Security需要的UserDetails对象
-        // 补上了第一个布尔值参数 `enabled`
+        // 返回Spring Security需要的UserDetails对象
         return new org.springframework.security.core.userdetails.User(
-                user.getUsername(),
+                user.getStudentId(), // 使用唯一的学号作为 principal (身份标识)
                 user.getPassword(),
-                user.getStatus() != null && user.getStatus() == 1, // enabled (账户是否启用)
-                true,                                              // accountNonExpired (账户是否未过期)
-                true,                                              // credentialsNonExpired (凭证是否未过期)
-                true,                                              // accountNonLocked (账户是否未锁定)
-                authorities                                        // 用户的权限列表
+                user.getStatus() != null && user.getStatus() == 1,
+                true,
+                true,
+                true,
+                authorities
         );
     }
 }

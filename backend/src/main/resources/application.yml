@@ -1,48 +1,83 @@
-server:
-  port: 8080
-  servlet:
-    context-path: /api
-
+# 数据库配置
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/comprehensive_evaluation?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+    # [MODIFIED] 使用了与 MySQL 8.x 驱动完全兼容的URL参数
+    url: jdbc:mysql://localhost:3306/comprehensive_evaluation?useUnicode=true&characterSetResults=utf-8&serverTimezone=Asia/Shanghai&connectionCollation=utf8mb4_unicode_ci&useSSL=false
     username: root
     password: 123456
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 20 # 最大连接池大小
+      minimum-idle: 5 # 最小空闲连接数
+      connection-timeout: 30000 # 连接超时时间（毫秒）
+      idle-timeout: 600000 # 空闲连接超时时间（毫秒）
 
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
-
-
-  servlet:
-    multipart:
-      max-file-size: 10MB
-      max-request-size: 100MB
+  # Redis配置
   data:
     redis:
       host: 192.168.182.128
       port: 6379
       password: 123456
       database: 0
+      timeout: 5000ms
+      lettuce:
+        pool:
+          max-active: 8 # 连接池最大连接数
+          max-idle: 8 # 连接池最大空闲连接数
+          min-idle: 0 # 连接池最小空闲连接数
 
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 10MB # 单个文件最大大小
+      max-request-size: 100MB # 单次请求最大大小
+      enabled: true
 
+# MyBatis-Plus配置
 mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml
   type-aliases-package: com.university.evaluation.entity
+  global-config:
+    db-config:
+      id-type: assign_id # 主键生成策略
+      logic-delete-field: deleted # 逻辑删除字段
+      logic-delete-value: 1 # 逻辑删除值
+      logic-not-delete-value: 0 # 逻辑未删除值
   configuration:
-    map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true # 下划线转驼峰
 
+# 服务器配置
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  tomcat:
+    max-threads: 200 # 最大线程数
+    min-spare-threads: 20 # 最小空闲线程数
+
+# 自定义配置
+evaluation:
+  file:
+    upload-path: /data/evaluation/files/ # 文件上传根路径
+    max-size: 10485760 # 单个文件最大大小（10MB，单位：字节）
+  notice:
+    channel: SYSTEM_MSG,EMAIL # 通知渠道（系统消息/邮件）
+  audit:
+    monitor-timeout: 3 # 班委审核超时时间（工作日）
+    teacher-timeout: 5 # 辅导员审核超时时间（工作日）
+
+# JWT配置
 jwt:
-  secret: ComprehensiveEvaluationSystem2024!
-  expiration: 86400000  # 24小时，单位毫秒
+  secret: UniversityEvaluationSystem2024SecretKey!
+  expiration: 86400000 # 24小时，单位毫秒
+  header: Authorization
+  prefix: Bearer
 
-# 上传文件配置
-file:
-  upload-dir: D:/uploads/
-  allowed-types: image/jpeg,image/png,image/gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document
+# 连接 minio
+minio:
+  # 访问地址
+  endpoint: http://192.168.182.128:9000
+  accessKey: fmtfmAGgH2ihdfIaIA67
+  secretKey: 84jCdCEqnmhjl2LL3VI0TF9TDqvZABCJq0VdBbpI
+  # 桶名称
+  bucketName: blog

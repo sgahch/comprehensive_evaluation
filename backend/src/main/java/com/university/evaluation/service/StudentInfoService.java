@@ -1,31 +1,32 @@
 package com.university.evaluation.service;
-
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.university.evaluation.common.ResponseResult;
+import com.university.evaluation.domain.dto.StudentInfoDTO;
 import com.university.evaluation.entity.StudentInfo;
-
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
-
+import java.util.Map;
+/**
+ 学生信息服务接口
+ 所有方法都返回 ResponseResult，以实现统一的响应处理和错误管理
+ */
 public interface StudentInfoService extends IService<StudentInfo> {
-
-    // 根据学号查询学生信息
-    StudentInfo findByStudentId(String studentId);
-
-    // 根据用户ID查询学生信息
-    StudentInfo findByUserId(Long userId);
-
-    // 批量导入学生信息
-    List<StudentInfo> batchImport(org.springframework.web.multipart.MultipartFile file) throws Exception;
-
-    // 根据班级ID查询学生列表
-    List<StudentInfo> findByClassId(Long classId);
-
-    // 根据专业ID查询学生列表
-    List<StudentInfo> findByMajorId(Long majorId);
-
-    // 根据院系ID查询学生列表
-    List<StudentInfo> findByDepartmentId(Long departmentId);
-
-    // 根据年级查询学生列表
-    List<StudentInfo> findByGrade(String grade);
-
+    // --- 当前登录学生的操作 ---
+    ResponseResult<StudentInfo> findByStudentId(String studentId);
+    ResponseResult<StudentInfo> updateStudentInfo(String studentId, StudentInfoDTO studentInfoDTO);
+    ResponseResult<StudentInfo> bindStudentInfo(String studentId, StudentInfoDTO studentInfoDTO);
+    // --- 当前登录学生的聚合信息查询 ---
+    ResponseResult<?> getScoreOverview(String studentId);
+    ResponseResult<?> getEvaluationStats(String studentId);
+    ResponseResult<?> getStudentWarnings(String studentId);
+    // --- 管理员操作 ---
+    ResponseResult<StudentInfo> getStudentInfoById(String studentId);
+    ResponseResult<Map<String, Object>> getStudentList(Map<String, Object> params);
+    // --- [补全] Controller 中调用但接口中缺失的方法 ---
+    ResponseResult<StudentInfo> findByUserId(Long userId);
+    ResponseResult<?> batchImport(MultipartFile file);
+    ResponseResult<List<StudentInfo>> findByClassId(Long classId);
+    ResponseResult<List<StudentInfo>> findByMajorId(Long majorId);
+    ResponseResult<List<StudentInfo>> findByDepartmentId(Long departmentId);
+    ResponseResult<List<StudentInfo>> findByGrade(String grade);
 }

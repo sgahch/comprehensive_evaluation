@@ -29,4 +29,6 @@ public interface EvaluationItemService extends IService<EvaluationItem> {
     // 根据项目类型查询
     List<EvaluationItem> findByItemType(String itemType);
 
+    // 根据测评体系ID和父级项目ID查询子项目
+    List<EvaluationItem> findBySystemIdAndParentId(Long systemId, Long parentId);
 }

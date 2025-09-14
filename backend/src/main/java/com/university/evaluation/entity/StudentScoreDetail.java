@@ -17,18 +17,18 @@ public class StudentScoreDetail implements Serializable {
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    private Long studentId;   // 学生ID
-    private Long itemId;      // 关联测评项目表
-    private Long systemId;    // 关联测评体系主表
-    private BigDecimal score; // 得分
-    private String evidenceUrl; // 证明材料链接
-    private String evidenceName; // 证明材料名称
-    private Integer status;   // 审核状态：0-待审核，1-已通过，2-已驳回
-    private String auditComment; // 审核意见
-    private Long createBy;    // 创建人（学生ID）
-    private Long auditBy;     // 审核人（管理员ID）
-    private LocalDateTime createTime; // 创建时间
+    private Long studentId;           // 学生ID
+    private Long systemId;            // 测评体系ID
+    private Long itemId;              // 测评项目ID
+    private BigDecimal score;         // 得分
+    private String evidenceUrl;       // 证明材料URL
+    private String description;       // 申请说明
+    private Integer status;           // 状态：0-待提交，1-待审核，2-已通过，3-已驳回
+    private String auditComment;      // 审核意见
+    private Long auditBy;             // 审核人ID
+    private LocalDateTime submitTime; // 提交时间
     private LocalDateTime auditTime;  // 审核时间
+    private LocalDateTime createTime; // 创建时间
     private LocalDateTime updateTime; // 更新时间
 
- }
+}

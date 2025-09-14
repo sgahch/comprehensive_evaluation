@@ -1,38 +1,55 @@
 <template>
-  <v-chart class="chart" :option="chartOption" autoresize />
+  <div class="chart-container">
+    <v-chart class="chart" :option="chartOption" autoresize />
+  </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-// 直接引入 vue-echarts 的默认导出
-import VChart from 'vue-echarts'
-// 引入 echarts 核心（必须有，不然运行时报错）
-import * as echarts from 'echarts'
+import { ref, onMounted } from "vue";
+import VChart from "vue-echarts";
+import { use } from "echarts/core";
+import { CanvasRenderer } from "echarts/renderers";
+import { LineChart } from "echarts/charts";
+import {
+  TitleComponent,
+  TooltipComponent,
+  LegendComponent,
+  GridComponent,
+} from "echarts/components";
 
-// 注册组件（全局或局部都行，这里局部用 defineOptions）
-defineOptions({
-  components: { VChart }
-})
+use([
+  CanvasRenderer,
+  LineChart,
+  TitleComponent,
+  TooltipComponent,
+  LegendComponent,
+  GridComponent,
+]);
 
 const chartOption = ref({
-  tooltip: { trigger: 'axis' },
-  xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月'] },
-  yAxis: { type: 'value' },
+  tooltip: { trigger: "axis" },
+  xAxis: { type: "category", data: ["1月", "2月", "3月", "4月", "5月"] },
+  yAxis: { type: "value" },
   series: [
     {
-      name: '学生人数',
-      type: 'line',
+      name: "学生人数",
+      type: "line",
       smooth: true,
       data: [50, 80, 120, 150, 200],
-      areaStyle: {}
-    }
-  ]
-})
+      areaStyle: {},
+    },
+  ],
+});
 </script>
 
 <style scoped>
-.chart {
+.chart-container {
+  width: 100%;
   height: 300px;
+}
+
+.chart {
+  height: 100%;
   width: 100%;
 }
 </style>

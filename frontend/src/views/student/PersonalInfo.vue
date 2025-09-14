@@ -36,7 +36,7 @@
                 </el-col>
                 <el-col :span="12">
                   <el-form-item label="学号" prop="studentId">
-                    <el-input v-model="userInfo.studentId" disabled placeholder="请输入学号"></el-input>
+                    <el-input v-model="userInfo.studentId" :disabled="!isEditing" placeholder="请输入学号"></el-input>
                   </el-form-item>
                 </el-col>
               </el-row>
@@ -161,7 +161,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { useUserStore } from '../../store'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { userAPI } from '../../api'
@@ -173,7 +173,7 @@ const userInfo = reactive({
   name: '',
   studentId: '',
   gender: '',
-  birthDate: '',
+  birthDate: null,
   college: '',
   major: '',
   className: '',
@@ -258,6 +258,78 @@ const toggleEdit = () => {
   Object.assign(originalUserInfo, userInfo)
 }
 
+// 检查表单完整性
+const checkFormCompleteness = () => {
+  const requiredFields = [
+    { key: 'name', label: '姓名' },
+    { key: 'studentId', label: '学号' },
+    { key: 'gender', label: '性别' },
+    { key: 'birthDate', label: '出生日期' },
+    { key: 'college', label: '学院' },
+    { key: 'major', label: '专业' },
+    { key: 'className', label: '班级' },
+    { key: 'grade', label: '年级' },
+    { key: 'phone', label: '联系电话' },
+    { key: 'email', label: '电子邮箱' },
+    { key: 'address', label: '家庭地址' }
+  ]
+  
+  const missingFields = []
+  requiredFields.forEach(field => {
+    if (!userInfo[field.key] || userInfo[field.key].toString().trim() === '') {
+      missingFields.push(field.label)
+    }
+  })
+  
+  if (missingFields.length > 0) {
+    ElMessage.error(`请填写以下必填字段：${missingFields.join('、')}`)
+    return false
+  }
+  
+  // 检查邮箱格式
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailRegex.test(userInfo.email)) {
+    ElMessage.error('请输入正确的邮箱地址')
+    return false
+  }
+  
+  // 检查手机号格式
+  const phoneRegex = /^1[3-9]\d{9}$/
+  if (!phoneRegex.test(userInfo.phone)) {
+    ElMessage.error('请输入正确的手机号码')
+    return false
+  }
+  
+  // 检查出生日期
+  if (!userInfo.birthDate) {
+    ElMessage.error('请选择出生日期')
+    return false
+  }
+  
+  // 检查性别选择
+  if (!userInfo.gender || (userInfo.gender !== 'male' && userInfo.gender !== 'female')) {
+    ElMessage.error('请选择性别')
+    return false
+  }
+  
+  return true
+}
+
+// 格式化用户数据
+const formatUserData = () => {
+  // 确保日期是字符串格式
+  if (userInfo.birthDate && userInfo.birthDate instanceof Date) {
+    userInfo.birthDate = userInfo.birthDate.toISOString().split('T')[0]
+  }
+  
+  // 去除字符串的首尾空格
+  Object.keys(userInfo).forEach(key => {
+    if (typeof userInfo[key] === 'string') {
+      userInfo[key] = userInfo[key].trim()
+    }
+  })
+}
+
 // 处理头像上传
 const handleAvatarUpload = () => {
   if (avatarInput.value) {
@@ -302,11 +374,25 @@ const onAvatarChange = async (event) => {
 // 保存修改
 const handleSave = async () => {
   try {
+    // 首先检查表单完整性
+    if (!checkFormCompleteness()) {
+      return
+    }
+    
+    // 格式化数据
+    formatUserData()
+    
     // 验证表单
-    await infoForm.value.validate()
+    const valid = await infoForm.value.validate()
+    if (!valid) {
+      ElMessage.error('请检查输入信息是否正确')
+      return
+    }
     
     // 调用API保存用户信息
-    const res = await userAPI.updateUserInfo(userInfo)
+    const saveData = prepareSaveData()
+    console.log('发送给后端的数据:', saveData)
+    const res = await userAPI.updateUserInfo(saveData)
     
     if (res.code === 200) {
       // 更新成功
@@ -319,8 +405,18 @@ const handleSave = async () => {
       ElMessage.error(res.message || '保存失败，请重试')
     }
   } catch (error) {
-    // 处理表单验证失败或其他错误
-    if (error.name !== 'Error') {
+    console.error('保存用户信息失败:', error)
+    
+    // 处理表单验证失败
+    if (error.errors && Array.isArray(error.errors)) {
+      // Element Plus 表单验证失败
+      const firstError = error.errors[0]
+      ElMessage.error(firstError.message || '请检查输入信息是否正确')
+    } else if (error.response) {
+      // API 请求失败
+      ElMessage.error(error.response.data?.message || '保存失败，请重试')
+    } else {
+      // 其他错误
       ElMessage.error('请检查输入信息是否正确')
     }
   }
@@ -429,27 +525,221 @@ const handleVerifyEmail = () => {
 // 加载用户信息
 const loadUserInfo = async () => {
   try {
-    // 从store获取用户信息
-    const storeUserInfo = userStore.getUserInfo
-    if (storeUserInfo) {
-      Object.assign(userInfo, storeUserInfo)
-    }
+    console.log('开始加载用户信息...')
     
     // 调用API获取详细用户信息
+    console.log('正在调用 userAPI.getUserInfo()...')
     const res = await userAPI.getUserInfo()
-    if (res.code === 200) {
-      Object.assign(userInfo, res.data)
+    console.log('API返回的原始数据:', res)
+    
+    // 判断返回数据的格式
+    let userData = null
+    
+    if (res && res.code === 200 && res.data) {
+      // 格式1: { code: 200, data: {...} }
+      console.log('检测到标准ResponseResult格式')
+      userData = res.data
+    } else if (res && res.realName) {
+      // 格式2: 直接返回用户数据对象
+      console.log('检测到直接返回用户数据格式')
+      userData = res
+    } else {
+      console.error('API返回数据格式不正确:', res)
+      return
+    }
+    
+    if (userData) {
+      console.log('后端返回的用户信息:', userData)
+      console.log('具体字段值:')
+      console.log('- userData.realName:', userData.realName)
+      console.log('- userData.studentId:', userData.studentId)
+      console.log('- userData.gender:', userData.gender)
+      console.log('- userData.college:', userData.college)
+      console.log('- userData.major:', userData.major)
+      console.log('- userData.className:', userData.className)
+      console.log('- userData.grade:', userData.grade)
+      console.log('- userData.phone:', userData.phone)
+      console.log('- userData.email:', userData.email)
+      console.log('- userData.address:', userData.address)
+      console.log('- userData.birthDate:', userData.birthDate)
+      
+      // 使用 Object.assign 清空并重新赋值所有字段
+      const newData = {
+        name: userData.realName || '',
+        studentId: userData.studentId || '',
+        gender: userData.gender || '',
+        college: userData.college || '',
+        major: userData.major || '',
+        className: userData.className || '',
+        grade: userData.grade || '',
+        phone: userData.phone || '',
+        email: userData.email || '',
+        address: userData.address || '',
+        avatar: userData.avatar || '',
+        emailVerified: userData.emailVerified || false,
+        phoneVerified: userData.phoneVerified || false,
+        birthDate: userData.birthDate ? new Date(userData.birthDate) : null
+      }
+      
+      console.log('即将赋值的新数据:', newData)
+      Object.assign(userInfo, newData)
+      
+      console.log('赋值后的userInfo:', userInfo)
+      console.log('更新后的userInfo:', {
+        name: userInfo.name,
+        studentId: userInfo.studentId,
+        gender: userInfo.gender,
+        birthDate: userInfo.birthDate,
+        college: userInfo.college,
+        major: userInfo.major,
+        className: userInfo.className,
+        grade: userInfo.grade,
+        phone: userInfo.phone,
+        email: userInfo.email,
+        address: userInfo.address
+      })
+      
       // 更新store中的用户信息
-      userStore.updateUserInfo(res.data)
+      userStore.updateUserInfo(userData)
+      
+      // 强制触发响应式更新
+      await nextTick()
+      
+      console.log('数据加载完成')
     }
   } catch (error) {
     console.error('加载用户信息失败:', error)
+    console.error('错误详情:', error.message)
+    console.error('错误堆栈:', error.stack)
   }
 }
 
+// 映射用户信息字段
+const mapUserInfoFields = (data) => {
+  if (!data) return
+  
+  // 字段映射关系
+  const fieldMapping = {
+    realName: 'name',          // 真实姓名 -> 姓名
+    studentId: 'studentId',    // 学号
+    gender: 'gender',          // 性别
+    birthDate: 'birthDate',    // 出生日期
+    college: 'college',        // 学院
+    major: 'major',           // 专业
+    className: 'className',    // 班级
+    grade: 'grade',           // 年级
+    phone: 'phone',           // 电话
+    email: 'email',           // 邮箱
+    address: 'address',       // 地址
+    avatar: 'avatar',         // 头像
+    emailVerified: 'emailVerified',  // 邮箱验证状态
+    phoneVerified: 'phoneVerified'   // 手机验证状态
+  }
+  
+  // 映射数据到userInfo
+  Object.keys(fieldMapping).forEach(backendField => {
+    const frontendField = fieldMapping[backendField]
+    if (data.hasOwnProperty(backendField) && data[backendField] !== null && data[backendField] !== undefined) {
+      userInfo[frontendField] = data[backendField]
+    }
+  })
+  
+  // 处理日期格式 - 2006-08-29T16:00:00 转换为 Date 对象
+  if (userInfo.birthDate) {
+    if (typeof userInfo.birthDate === 'string') {
+      // 处理 ISO 格式的日期字符串
+      userInfo.birthDate = new Date(userInfo.birthDate)
+    }
+  }
+  
+  // 确保所有字段都有默认值，避免 undefined
+  const defaultValues = {
+    name: '',
+    studentId: '',
+    gender: '',
+    birthDate: null,
+    college: '',
+    major: '',
+    className: '',
+    grade: '',
+    phone: '',
+    email: '',
+    address: '',
+    avatar: '',
+    emailVerified: false,
+    phoneVerified: false
+  }
+  
+  Object.keys(defaultValues).forEach(field => {
+    if (!userInfo[field] && userInfo[field] !== false) {
+      userInfo[field] = defaultValues[field]
+    }
+  })
+  
+  console.log('映射后的用户信息:', userInfo)
+}
+
+// 准备保存数据（映射到后端期望的字段名）
+const prepareSaveData = () => {
+  // 处理日期格式，确保符合后端LocalDateTime的期望格式
+  let formattedBirthDate = null
+  if (userInfo.birthDate) {
+    if (userInfo.birthDate instanceof Date) {
+      // 将Date对象转换为LocalDateTime格式 (yyyy-MM-ddTHH:mm:ss)
+      const year = userInfo.birthDate.getFullYear()
+      const month = String(userInfo.birthDate.getMonth() + 1).padStart(2, '0')
+      const day = String(userInfo.birthDate.getDate()).padStart(2, '0')
+      formattedBirthDate = `${year}-${month}-${day}T00:00:00`
+    } else if (typeof userInfo.birthDate === 'string') {
+      // 如果已经是字符串，确保格式正确
+      formattedBirthDate = userInfo.birthDate.includes('T') 
+        ? userInfo.birthDate 
+        : `${userInfo.birthDate}T00:00:00`
+    }
+  }
+  
+  const saveData = {
+    realName: userInfo.name,        // 姓名 -> 真实姓名
+    studentId: userInfo.studentId,   // 学号
+    gender: userInfo.gender,         // 性别
+    birthDate: formattedBirthDate,   // 出生日期 - 格式化为LocalDateTime
+    college: userInfo.college,       // 学院
+    major: userInfo.major,          // 专业
+    className: userInfo.className,   // 班级
+    grade: userInfo.grade,          // 年级
+    phone: userInfo.phone,          // 电话
+    email: userInfo.email,          // 邮箱
+    address: userInfo.address,      // 地址
+    avatar: userInfo.avatar         // 头像
+  }
+  
+  console.log('准备发送的数据:', saveData)
+  console.log('格式化后的日期:', formattedBirthDate)
+  
+  return saveData
+}
+
 // 页面挂载时加载用户信息
-onMounted(() => {
-  loadUserInfo()
+onMounted(async () => {
+  console.log('组件已挂载，开始加载用户信息...')
+  await loadUserInfo()
+  
+  // 等待一小段时间后再次检查数据状态
+  setTimeout(() => {
+    console.log('最终的userInfo状态:', userInfo)
+    console.log('各字段值:')
+    console.log('- name:', userInfo.name)
+    console.log('- studentId:', userInfo.studentId)
+    console.log('- gender:', userInfo.gender)
+    console.log('- college:', userInfo.college)
+    console.log('- major:', userInfo.major)
+    console.log('- className:', userInfo.className)
+    console.log('- grade:', userInfo.grade)
+    console.log('- phone:', userInfo.phone)
+    console.log('- email:', userInfo.email)
+    console.log('- address:', userInfo.address)
+    console.log('- birthDate:', userInfo.birthDate)
+  }, 1000)
 })
 </script>
 

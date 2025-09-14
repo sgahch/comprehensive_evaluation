@@ -14,4 +14,5 @@ public interface EvaluationItemMapper extends BaseMapper<EvaluationItem> {
     List<EvaluationItem> findModulesBySystemId(Long systemId);
     List<EvaluationItem> findItemsByParentId(Long parentId);
 
+    List<EvaluationItem> findBySystemIdAndParentId(Long systemId, Long parentId);
 }

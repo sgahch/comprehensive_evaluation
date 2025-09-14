@@ -16,14 +16,15 @@ public class EvaluationSystem implements Serializable {
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    private String name;      // 体系名称，如 '2025学年第一学期综测'
-    private String academicYear; // 学年
-    private String semester;  // 学期
-    private Integer status;   // 状态：0-未启用，1-启用中，2-已结束
-    private LocalDateTime startTime; // 开始时间
-    private LocalDateTime endTime;   // 结束时间
-    private String description; // 描述
-    private Long createBy;    // 创建人
+    private String systemName;        // 测评体系名称
+    private String academicYear;      // 学年，如"2023-2024"
+    private Integer semester;         // 学期，1表示第一学期，2表示第二学期
+    private String description;       // 测评体系描述
+    private Integer status;           // 状态：0-未启用，1-已启用，2-已结束
+    private LocalDateTime startTime;  // 开始时间
+    private LocalDateTime endTime;    // 结束时间
     private LocalDateTime createTime; // 创建时间
-    private LocalDateTime updateTime; // 更新时���
+    private LocalDateTime updateTime; // 更新时间
+    private Long creatorId;          // 创建者ID
+
 }
