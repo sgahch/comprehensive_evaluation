@@ -3,7 +3,15 @@
 </template>
 
 <script setup>
-// 可引入全局样式或全局组件
+import { onMounted } from 'vue'
+import { useThemeStore } from './store' // 导入 theme store
+
+const themeStore = useThemeStore()
+
+// 当 App 组件被挂载到浏览器 DOM 上时，执行主题加载
+onMounted(() => {
+  themeStore.loadTheme()
+})
 </script>
 
 <style scoped>

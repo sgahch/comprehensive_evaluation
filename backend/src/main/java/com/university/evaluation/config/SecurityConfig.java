@@ -53,6 +53,15 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/api/swagger-ui/**",
                                 "/api/v3/api-docs/**").permitAll()
+                        // 用户相关接口权限配置
+                        .requestMatchers("/user/**").authenticated()
+                        // 学生相关接口权限配置(保留为其他学生功能接口)
+                        .requestMatchers("/student-score-detail/**").authenticated()
+                        .requestMatchers("/student-total-score/**").authenticated()
+                        // 管理员相关接口权限配置
+                        .requestMatchers("/admin/**").authenticated()
+                        // 领导相关接口权限配置
+                        .requestMatchers("/leader/**").authenticated()
                         .anyRequest().authenticated()
                 )
 

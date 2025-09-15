@@ -163,19 +163,19 @@ onMounted(() => {
   flex: 1;
   display: flex;
   flex-direction: column;
-  margin-left: 280px;
+  margin-left: 260px; /* 匹配侧边栏宽度 */
   transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   min-height: 100vh;
 }
 
 .main-container.collapsed {
-  margin-left: 80px;
+  margin-left: 70px; /* 匹配折叠后的侧边栏宽度 */
 }
 
 /* 页面内容 */
 .page-content {
   flex: 1;
-  padding: 24px;
+  padding: 16px; /* 进一步减少内边距 */
   background: var(--bg-secondary);
   min-height: calc(100vh - 64px);
   position: relative;

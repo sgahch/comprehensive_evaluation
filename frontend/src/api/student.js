@@ -2,39 +2,34 @@ import { http } from "../utils/axios";
 
 // 学生相关API
 export const studentAPI = {
-  // 获取当前学生信息
+  // 获取当前学生信息（通过用户接口）
   getMyInfo() {
-    return http.get("/student-info/me");
+    return http.get("/user/info");
   },
 
   // 更新当前学生信息
   updateMyInfo(data) {
-    return http.put("/student-info/update", data);
+    return http.put("/user/info", data);
   },
 
-  // 绑定学生信息
-  bindStudentInfo(data) {
-    return http.post("/student-info/bind", data);
-  },
-
-  // 获取Dashboard统计数据
+  // 获取Dashboard统计数据（通过用户接口）
   getDashboardStats() {
-    return http.get("/student-info/dashboard-stats");
+    return http.get("/user/dashboard-stats");
   },
 
-  // 获取成绩概览
-  getScoreOverview() {
-    return http.get("/student-info/score-overview");
+  // 获取待办事项（通过用户接口）
+  getTodos() {
+    return http.get("/user/todos");
   },
 
-  // 获取评价统计
-  getEvaluationStats() {
-    return http.get("/student-info/evaluation-stats");
+  // 获取成绩趋势数据（通过用户接口）
+  getScoreTrend(semester) {
+    return http.get("/user/score-trend", { params: { semester } });
   },
 
-  // 获取预警信息
-  getWarnings() {
-    return http.get("/student-info/warnings");
+  // 获取通知列表（通过用户接口）
+  getNotifications(params) {
+    return http.get("/user/notifications", { params });
   },
 
   // 获取学生成绩详情列表
@@ -55,16 +50,6 @@ export const studentAPI = {
   // 更新测评项目得分
   updateScore(id, data) {
     return http.put(`/student-score-detail/update/${id}`, data);
-  },
-
-  // 获取待办事项
-  getTodos() {
-    return http.get("/student-info/todos");
-  },
-
-  // 获取成绩趋势数据
-  getScoreTrend(semester) {
-    return http.get("/student-info/score-trend", { params: { semester } });
   }
 };
 

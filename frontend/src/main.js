@@ -5,7 +5,6 @@ import "element-plus/dist/index.css";
 import router from "./router";
 import "./style.css";
 import App from "./App.vue";
-import { useThemeStore } from "./store";
 
 // 导入所有 Element Plus 图标
 import * as ElementPlusIconsVue from "@element-plus/icons-vue";
@@ -27,6 +26,4 @@ app.use(ElementPlus);
 // 挂载应用
 app.mount("#app");
 
-// 在应用挂载后初始化主题
-const themeStore = useThemeStore();
-themeStore.loadTheme();
+// 主题初始化现在由 App.vue 的 onMounted 钩子负责

@@ -1,12 +1,16 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-
+// theme.js
+// 主题相关状态管理
 export const useThemeStore = defineStore('theme', () => {
   // 主题状态
   const isDark = ref(false)
   
   // 从本地存储加载主题设置
   const loadTheme = () => {
+    // 确保只在浏览器环境中执行
+    if (typeof localStorage === 'undefined' || typeof window === 'undefined') return;
+    
     const savedTheme = localStorage.getItem('theme')
     if (savedTheme) {
       isDark.value = savedTheme === 'dark'
@@ -21,11 +25,18 @@ export const useThemeStore = defineStore('theme', () => {
   const toggleTheme = () => {
     isDark.value = !isDark.value
     applyTheme()
-    localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
+    
+    // 确保只在浏览器环境中执行
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('theme', isDark.value ? 'dark' : 'light')
+    }
   }
   
   // 应用主题
   const applyTheme = () => {
+    // 确保只在浏览器环境中执行
+    if (typeof document === 'undefined') return;
+    
     const root = document.documentElement
     
     if (isDark.value) {

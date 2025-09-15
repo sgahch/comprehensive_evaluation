@@ -192,33 +192,36 @@ const themeIcon = computed(() => themeStore.themeIcon)
 
 <style scoped>
 .modern-sidebar {
-  width: 280px;
+  width: 260px; /* 减小宽度 */
   height: 100vh;
-  background: linear-gradient(180deg, var(--bg-primary) 0%, var(--bg-tertiary) 100%);
-  border-right: 1px solid var(--border-light);
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-right: 1px solid rgba(226, 232, 240, 0.8);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
+  position: fixed; /* 添加固定定位 */
+  left: 0;
+  top: 0;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-base);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   backdrop-filter: blur(10px);
   z-index: 100;
 }
 
 .modern-sidebar.collapsed {
-  width: 80px;
+  width: 70px; /* 减小折叠宽度 */
 }
 
 /* Logo区域 */
 .sidebar-logo {
   display: flex;
   align-items: center;
-  padding: 24px 20px;
-  border-bottom: 1px solid var(--border-light);
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-light) 100%);
+  padding: 20px;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   position: relative;
   overflow: hidden;
+  min-height: 80px;
 }
 
 .sidebar-logo::before {

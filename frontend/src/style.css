@@ -27,12 +27,14 @@
   --text-inverse: #ffffff;
 
   /* 背景色 */
+  --bg-color: #f0f2f5;
   --bg-primary: #ffffff;
   --bg-secondary: #f5f7fa;
   --bg-tertiary: #fafafa;
   --bg-quaternary: #f0f2f5;
   --bg-overlay: rgba(0, 0, 0, 0.5);
   --bg-mask: rgba(255, 255, 255, 0.9);
+
 
   /* 边框色 */
   --border-light: #ebeef5;
@@ -46,6 +48,7 @@
   --shadow-dark: 0 4px 20px rgba(0, 0, 0, 0.15);
   --shadow-heavy: 0 8px 32px rgba(0, 0, 0, 0.2);
   --shadow-inset: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+  --shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.15);
 
   /* 圆角 */
   --radius-small: 6px;

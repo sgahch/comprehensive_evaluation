@@ -5,20 +5,28 @@
       <div class="header-content">
         <div class="student-info">
           <div class="avatar-section">
-            <el-avatar :size="80" class="student-avatar">
-              <el-icon><User /></el-icon>
+            <el-avatar 
+              :size="80" 
+              class="student-avatar"
+              :src="userAvatar"
+              @error="handleAvatarError"
+            >
+              <el-icon v-if="!userAvatar"><User /></el-icon>
             </el-avatar>
+            <div class="avatar-upload" @click="showAvatarUpload">
+              <el-icon><Camera /></el-icon>
+            </div>
             <div class="info-text">
               <h1 class="welcome-title">欢迎回来，{{ userName }}同学！</h1>
               <p class="welcome-subtitle">{{ welcomeMessage }}</p>
               <div class="student-details">
                 <div class="detail-item">
-                  <el-icon><IdCard /></el-icon>
-                  <span>学号：{{ studentId }}</span>
+                  <el-icon><CreditCard /></el-icon>
+                  <span>学号：{{ studentInfo.studentId || '加载中...' }}</span>
                 </div>
                 <div class="detail-item">
                   <el-icon><School /></el-icon>
-                  <span>班级：{{ className }}</span>
+                  <span>班级：{{ studentInfo.className || '加载中...' }}</span>
                 </div>
                 <div class="detail-item">
                   <el-icon><Calendar /></el-icon>
@@ -47,22 +55,22 @@
     </div>
 
     <!-- 数据概览 -->
-    <div class="stats-section">
+    <div class="stats-section" v-loading="loading.stats">
       <div class="stats-container">
         <div
           class="stat-card enhanced-card card-interactive animate-slideInLeft gradient-success hover-lift"
         >
           <div class="stat-icon">
-            <el-icon><DocumentCheck /></el-icon>
+            <el-icon><DocumentChecked /></el-icon>
           </div>
           <div class="stat-content">
-            <div class="stat-number" :data-target="completedEvaluations">
+            <div class="stat-number" :data-target="dashboardStats.completedEvaluations || 0">
               {{ animatedNumbers.completed }}
             </div>
             <div class="stat-label">已完成测评</div>
             <div class="stat-trend">
               <el-icon class="trend-up"><TrendCharts /></el-icon>
-              <span>完成率 {{ completionRate }}%</span>
+              <span>完成率 {{ dashboardStats.completionRate || 0 }}%</span>
             </div>
           </div>
           <div class="stat-decoration"></div>
@@ -75,13 +83,13 @@
             <el-icon><Clock /></el-icon>
           </div>
           <div class="stat-content">
-            <div class="stat-number" :data-target="pendingEvaluations">
+            <div class="stat-number" :data-target="dashboardStats.pendingEvaluations || 0">
               {{ animatedNumbers.pending }}
             </div>
             <div class="stat-label">待完成测评</div>
             <div class="stat-trend urgent">
               <el-icon class="trend-urgent"><Warning /></el-icon>
-              <span>{{ urgentCount }} 项紧急</span>
+              <span>{{ dashboardStats.urgentCount || 0 }} 项紧急</span>
             </div>
           </div>
           <div class="stat-decoration"></div>
@@ -94,13 +102,13 @@
             <el-icon><Star /></el-icon>
           </div>
           <div class="stat-content">
-            <div class="stat-number" :data-target="currentScore">
+            <div class="stat-number" :data-target="dashboardStats.currentScore || 0">
               {{ animatedNumbers.score }}
             </div>
             <div class="stat-label">当前综测分数</div>
             <div class="stat-trend">
               <el-icon class="trend-up"><Trophy /></el-icon>
-              <span>较上月 +{{ scoreIncrease }}</span>
+              <span>较上月 +{{ dashboardStats.scoreIncrease || 0 }}</span>
             </div>
           </div>
           <div class="stat-decoration"></div>
@@ -113,7 +121,7 @@
             <el-icon><Bell /></el-icon>
           </div>
           <div class="stat-content">
-            <div class="stat-number" :data-target="unreadNotifications">
+            <div class="stat-number" :data-target="dashboardStats.unreadNotifications || 0">
               {{ animatedNumbers.notifications }}
             </div>
             <div class="stat-label">未读通知</div>
@@ -139,8 +147,8 @@
             >
           </div>
         </template>
-        <el-list v-if="todos.length > 0" class="todo-list">
-          <el-list-item
+        <div v-if="todos.length > 0" class="todo-list" v-loading="loading.todos">
+          <div
             v-for="todo in todos.slice(0, 3)"
             :key="todo.id"
             class="todo-item"
@@ -156,8 +164,8 @@
                 }}</span>
               </div>
             </div>
-          </el-list-item>
-        </el-list>
+          </div>
+        </div>
         <div v-else class="no-data">暂无待办事项</div>
       </el-card>
 
@@ -195,8 +203,8 @@
           >
         </div>
       </template>
-      <el-list v-if="notifications.length > 0" class="notification-list">
-        <el-list-item
+      <div v-if="notifications.length > 0" class="notification-list" v-loading="loading.notifications">
+        <div
           v-for="notification in notifications.slice(0, 5)"
           :key="notification.id"
           class="notification-item"
@@ -214,20 +222,34 @@
             class="read-btn"
             >标记已读</el-button
           >
-        </el-list-item>
-      </el-list>
+        </div>
+      </div>
       <div v-else class="no-data">暂无通知</div>
     </el-card>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from "vue";
+import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
 import { useRouter } from "vue-router";
 import { useUserStore } from "../../store";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { studentAPI } from "@/api/student.js";
+import { userAPI } from "@/api/user.js";
 // 图标已全局注册，无需单独导入
 import * as echarts from "echarts";
+import {
+  Bell,
+  Calendar,
+  Camera,
+  Clock,
+  CreditCard, DataAnalysis, DocumentAdd,
+  DocumentChecked, Message,
+  School, Star,
+  TrendCharts, Trophy,
+  User,
+  Warning
+} from "@element-plus/icons-vue";
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -235,11 +257,38 @@ const userStore = useUserStore();
 // 用户信息
 const userName = computed(() => {
   const userInfo = userStore.getUserInfo;
-  return userInfo ? userInfo.name || userInfo.username : "";
+  return userInfo ? userInfo.name || userInfo.realName || userInfo.username : "加载中...";
 });
 
-const studentId = ref("2021001234");
-const className = ref("计算机科学与技术2021-1班");
+// 学生信息
+const studentInfo = ref({
+  studentId: '',
+  className: '',
+  college: '',
+  major: ''
+});
+
+// 统计数据
+const dashboardStats = ref({
+  completedEvaluations: 0,
+  pendingEvaluations: 0,
+  currentScore: 0,
+  unreadNotifications: 0,
+  completionRate: 0,
+  urgentCount: 0,
+  scoreIncrease: 0
+});
+
+// 用户头像
+const userAvatar = ref('');
+
+// 加载状态
+const loading = ref({
+  studentInfo: false,
+  stats: false,
+  todos: false,
+  notifications: false
+});
 
 // 动画数字
 const animatedNumbers = ref({
@@ -249,11 +298,6 @@ const animatedNumbers = ref({
   notifications: 0,
 });
 
-// 统计数据
-const completionRate = ref(85);
-const urgentCount = ref(2);
-const scoreIncrease = ref(5);
-
 // 欢迎消息
 const welcomeMessage = computed(() => {
   const hour = new Date().getHours();
@@ -262,11 +306,11 @@ const welcomeMessage = computed(() => {
   return "祝您晚上学习愉快！";
 });
 
-// 统计数据
-const completedEvaluations = ref(5);
-const pendingEvaluations = ref(2);
-const currentScore = ref(89.5);
-const unreadNotifications = ref(3);
+// 待办事项
+const todos = ref([]);
+
+// 通知列表
+const notifications = ref([]);
 
 // 工具函数
 const formatCurrentDate = () => {
@@ -294,61 +338,122 @@ const animateNumber = (target, key, duration = 2000) => {
   }, 16);
 };
 
-// 待办事项
-const todos = ref([
-  {
-    id: 1,
-    title: "2024年春季学期综合测评填报",
-    status: "pending",
-    deadline: new Date("2024-06-30").toISOString(),
-  },
-  {
-    id: 2,
-    title: "上传社会实践证明材料",
-    status: "pending",
-    deadline: new Date("2024-06-15").toISOString(),
-  },
-  {
-    id: 3,
-    title: "填写志愿服务时长",
-    status: "pending",
-    deadline: new Date("2024-06-20").toISOString(),
-  },
-]);
+// 加载学生信息（使用用户接口）
+const loadStudentInfo = async () => {
+  try {
+    loading.value.studentInfo = true;
+    const response = await userAPI.getUserInfo();
+    studentInfo.value = {
+      studentId: response.studentId || '未设置',
+      className: response.className || '未设置',
+      college: response.college || '未设置',
+      major: response.major || '未设置'
+    };
 
-// 通知列表
-const notifications = ref([
-  {
-    id: 1,
-    title: "2024年春季学期综合测评开始啦，请及时完成填报",
-    timestamp: new Date().toISOString(),
-    read: false,
-  },
-  {
-    id: 2,
-    title: "系统将于本周六进行维护升级，请提前安排工作",
-    timestamp: new Date(Date.now() - 86400000).toISOString(),
-    read: false,
-  },
-  {
-    id: 3,
-    title: "您的2023-2024学年秋季学期综测成绩已发布",
-    timestamp: new Date(Date.now() - 172800000).toISOString(),
-    read: false,
-  },
-  {
-    id: 4,
-    title: "关于开展2024年度校园文化活动的通知",
-    timestamp: new Date(Date.now() - 259200000).toISOString(),
-    read: true,
-  },
-  {
-    id: 5,
-    title: "综合测评系统使用指南已更新，请查阅",
-    timestamp: new Date(Date.now() - 345600000).toISOString(),
-    read: true,
-  },
-]);
+    userAvatar.value = response.avatar || ''; // 使用用户头像
+  } catch (error) {
+    console.error('加载学生信息失败:', error);
+    ElMessage.error('加载学生信息失败');
+  } finally {
+    loading.value.studentInfo = false;
+  }
+};
+
+// 加载统计数据（使用用户接口）
+const loadDashboardStats = async () => {
+  try {
+    loading.value.stats = true;
+    const response = await userAPI.getDashboardStats();
+    dashboardStats.value = {
+      completedEvaluations: response.completedEvaluations || 0,
+      pendingEvaluations: response.pendingEvaluations || 0,
+      currentScore: response.currentScore || 0,
+      unreadNotifications: response.unreadNotifications || 0,
+      completionRate: response.completionRate || 0,
+      urgentCount: response.urgentCount || 0,
+      scoreIncrease: response.scoreIncrease || 0
+    };
+    
+    // 启动数字动画
+    setTimeout(() => animateNumber(dashboardStats.value.completedEvaluations, "completed"), 200);
+    setTimeout(() => animateNumber(dashboardStats.value.pendingEvaluations, "pending"), 400);
+    setTimeout(() => animateNumber(dashboardStats.value.currentScore, "score"), 600);
+    setTimeout(() => animateNumber(dashboardStats.value.unreadNotifications, "notifications"), 800);
+  } catch (error) {
+    console.error('加载统计数据失败:', error);
+    ElMessage.error('加载统计数据失败');
+  } finally {
+    loading.value.stats = false;
+  }
+};
+
+// 加载待办事项（使用用户接口）
+const loadTodos = async () => {
+  try {
+    loading.value.todos = true;
+    const response = await userAPI.getTodos();
+    todos.value = response || [];
+  } catch (error) {
+    console.error('加载待办事项失败:', error);
+    // 使用默认数据
+    todos.value = [
+      {
+        id: 1,
+        title: "2024年春季学期综合测评填报",
+        status: "pending",
+        deadline: new Date("2024-06-30").toISOString(),
+      },
+      {
+        id: 2,
+        title: "上传社会实践证明材料",
+        status: "pending",
+        deadline: new Date("2024-06-15").toISOString(),
+      }
+    ];
+  } finally {
+    loading.value.todos = false;
+  }
+};
+
+// 加载通知列表（使用用户接口）
+const loadNotifications = async () => {
+  try {
+    loading.value.notifications = true;
+    const response = await userAPI.getNotifications({ limit: 5 });
+    notifications.value = response || [];
+  } catch (error) {
+    console.error('加载通知列表失败:', error);
+    // 使用默认数据
+    notifications.value = [
+      {
+        id: 1,
+        title: "2024年春季学期综合测评开始啦，请及时完成填报",
+        timestamp: new Date().toISOString(),
+        read: false,
+      },
+      {
+        id: 2,
+        title: "系统将于本周六进行维护升级，请提前安排工作",
+        timestamp: new Date(Date.now() - 86400000).toISOString(),
+        read: false,
+      }
+    ];
+  } finally {
+    loading.value.notifications = false;
+  }
+};
+
+// 处理头像错误
+const handleAvatarError = () => {
+  userAvatar.value = '';
+};
+
+// 显示头像上传对话框
+const showAvatarUpload = () => {
+  ElMessageBox.alert('头像上传功能即将上线，请稍后再试！', '提示', {
+    confirmButtonText: '知道了'
+  });
+};
 
 // 选中的学期
 const selectedSemester = ref("all");
@@ -510,18 +615,18 @@ const initScoreTrendChart = async () => {
   });
 };
 
-// 页面挂载时初始化图表和动画
-onMounted(() => {
+// 页面挂载时初始化图表和数据
+onMounted(async () => {
+  // 并行加载数据
+  await Promise.all([
+    loadStudentInfo(),
+    loadDashboardStats(),
+    loadTodos(),
+    loadNotifications()
+  ]);
+  
+  // 初始化图表
   initScoreTrendChart();
-
-  // 启动数字动画
-  setTimeout(() => animateNumber(completedEvaluations.value, "completed"), 200);
-  setTimeout(() => animateNumber(pendingEvaluations.value, "pending"), 400);
-  setTimeout(() => animateNumber(currentScore.value, "score"), 600);
-  setTimeout(
-    () => animateNumber(unreadNotifications.value, "notifications"),
-    800
-  );
 });
 </script>
 
@@ -529,14 +634,14 @@ onMounted(() => {
 /* ===== 学生Dashboard样式 ===== */
 
 .student-dashboard {
-  padding: 24px;
+  padding: 16px; /* 进一步减少内边距 */
   background: var(--bg-color);
   min-height: 100vh;
 }
 
 /* 欢迎区域 */
 .welcome-header {
-  margin-bottom: 32px;
+  margin-bottom: 20px; /* 减少下边距 */
   border-radius: 20px;
   overflow: hidden;
   background: var(--primary-gradient);
@@ -557,7 +662,7 @@ onMounted(() => {
 }
 
 .header-content {
-  padding: 32px;
+  padding: 24px; /* 减少内边距 */
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -573,12 +678,44 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 20px;
+  position: relative;
 }
 
 .student-avatar {
   background: rgba(255, 255, 255, 0.2);
   border: 3px solid rgba(255, 255, 255, 0.3);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.student-avatar:hover {
+  transform: scale(1.05);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.avatar-upload {
+  position: absolute;
+  bottom: 0;
+  right: 80px;
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, #409eff 0%, #66b1ff 100%);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  cursor: pointer;
+  border: 2px solid white;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.avatar-upload:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
 }
 
 .info-text {
@@ -630,13 +767,13 @@ onMounted(() => {
 
 /* 统计卡片区域 */
 .stats-section {
-  margin-bottom: 32px;
+  margin-bottom: 20px; /* 减少下边距 */
 }
 
 .stats-container {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 24px;
+  gap: 16px; /* 减少间距 */
 }
 
 .stat-card {
@@ -781,8 +918,8 @@ onMounted(() => {
 /* 主要内容区 */
 .main-content {
   display: flex;
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: 16px; /* 减少间距 */
+  margin-bottom: 16px; /* 减少下边距 */
 }
 
 .todo-card,
@@ -858,7 +995,7 @@ onMounted(() => {
 
 /* 通知列表 */
 .notifications-card {
-  margin-bottom: 20px;
+  margin-bottom: 16px; /* 减少下边距 */
 }
 
 .notification-list .notification-item {
@@ -912,6 +1049,10 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
+  .student-dashboard {
+    padding: 12px; /* 移动端进一步减少内边距 */
+  }
+  
   .welcome-content {
     flex-direction: column;
     align-items: flex-start;
