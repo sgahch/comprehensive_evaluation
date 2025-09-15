@@ -405,21 +405,6 @@ const infoRules = {
 const infoForm = ref(null)
 const avatarInput = ref(null)
 
-// 账户安全项
-const securityItems = ref([
-  {
-    title: '登录密码',
-    action: '修改'
-  },
-  {
-    title: '手机验证',
-    action: '验证'
-  },
-  {
-    title: '邮箱验证',
-    action: '验证'
-  }
-])
 
 // 切换编辑状态
 const toggleEdit = () => {
@@ -1367,7 +1352,7 @@ onMounted(async () => {
   background: var(--bg-primary);
   border-color: var(--border-dark);
 }
-</style>
+
 .personal-info {
   width: 100%;
 }

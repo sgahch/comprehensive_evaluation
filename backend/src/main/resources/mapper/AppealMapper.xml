@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.university.evaluation.mapper.AppealMapper">
+    
+    <!-- 根据学生ID查询申诉记录 -->
+    <select id="findByStudentId" resultType="com.university.evaluation.entity.Appeal">
+        SELECT * FROM t_appeal WHERE student_id = #{studentId} ORDER BY created_time DESC
+    </select>
+    
+    <!-- 根据状态查询申诉记录 -->
+    <select id="findByStatus" resultType="com.university.evaluation.entity.Appeal">
+        SELECT * FROM t_appeal WHERE status = #{status} ORDER BY created_time DESC
+    </select>
+    
+    <!-- 根据成绩详情ID查询申诉记录 -->
+    <select id="findByScoreDetailId" resultType="com.university.evaluation.entity.Appeal">
+        SELECT * FROM t_appeal WHERE score_detail_id = #{scoreDetailId} ORDER BY created_time DESC
+    </select>
+    
+</mapper>

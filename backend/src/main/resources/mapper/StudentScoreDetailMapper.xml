@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.university.evaluation.mapper.StudentScoreDetailMapper">
+    
+    <!-- 根据学生ID和系统ID查询成绩详情 -->
+    <select id="findByStudentIdAndSystemId" resultType="com.university.evaluation.entity.StudentScoreDetail">
+        SELECT * FROM t_student_score_detail 
+        WHERE student_id = #{studentId} AND system_id = #{systemId} 
+        ORDER BY created_time DESC
+    </select>
+    
+    <!-- 根据系统ID和状态查询成绩详情 -->
+    <select id="findBySystemIdAndStatus" resultType="com.university.evaluation.entity.StudentScoreDetail">
+        SELECT * FROM t_student_score_detail 
+        WHERE system_id = #{systemId} AND status = #{status} 
+        ORDER BY created_time DESC
+    </select>
+    
+    <!-- 根据评估项ID查询成绩详情 -->
+    <select id="findByItemId" resultType="com.university.evaluation.entity.StudentScoreDetail">
+        SELECT * FROM t_student_score_detail 
+        WHERE item_id = #{itemId} 
+        ORDER BY created_time DESC
+    </select>
+    
+</mapper>

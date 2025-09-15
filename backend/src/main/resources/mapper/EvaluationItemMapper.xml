@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.university.evaluation.mapper.EvaluationItemMapper">
+    
+    <!-- 根据系统ID查询评估项目 -->
+    <select id="findBySystemId" resultType="com.university.evaluation.entity.EvaluationItem">
+        SELECT * FROM t_evaluation_item 
+        WHERE system_id = #{systemId} 
+        ORDER BY sort_order ASC, id ASC
+    </select>
+    
+    <!-- 根据系统ID查询模块（父级项目） -->
+    <select id="findModulesBySystemId" resultType="com.university.evaluation.entity.EvaluationItem">
+        SELECT * FROM t_evaluation_item 
+        WHERE system_id = #{systemId} AND parent_id IS NULL 
+        ORDER BY sort_order ASC, id ASC
+    </select>
+    
+    <!-- 根据父ID查询子项目 -->
+    <select id="findItemsByParentId" resultType="com.university.evaluation.entity.EvaluationItem">
+        SELECT * FROM t_evaluation_item 
+        WHERE parent_id = #{parentId} 
+        ORDER BY sort_order ASC, id ASC
+    </select>
+    
+    <!-- 根据系统ID和父ID查询评估项目 -->
+    <select id="findBySystemIdAndParentId" resultType="com.university.evaluation.entity.EvaluationItem">
+        SELECT * FROM t_evaluation_item 
+        WHERE system_id = #{systemId} AND parent_id = #{parentId} 
+        ORDER BY sort_order ASC, id ASC
+    </select>
+    
+</mapper>
