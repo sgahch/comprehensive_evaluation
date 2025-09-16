@@ -55,6 +55,21 @@ server:
     max-threads: 200 # 最大线程数
     min-spare-threads: 20 # 最小空闲线程数
 
+# Swagger 配置
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operations-sorter: alpha
+    tags-sorter: alpha
+  group-configs:
+    - group: default
+      paths-to-match: /**
+      packages-to-scan: com.university.evaluation.controller
+
 # 自定义配置
 evaluation:
   file:

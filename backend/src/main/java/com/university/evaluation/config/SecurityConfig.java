@@ -50,9 +50,11 @@ public class SecurityConfig {
                         .requestMatchers("/file/**").permitAll()
                         // 允许Swagger文档相关路径无需认证访问
                         .requestMatchers("/swagger-ui/**",
+                                "/swagger-ui.html",
                                 "/v3/api-docs/**",
                                 "/api/swagger-ui/**",
-                                "/api/v3/api-docs/**").permitAll()
+                                "/api/v3/api-docs/**",
+                                "/api/swagger-ui.html").permitAll()
                         // 用户相关接口权限配置
                         .requestMatchers("/user/**").authenticated()
                         // 学生相关接口权限配置(保留为其他学生功能接口)

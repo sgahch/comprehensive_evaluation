@@ -45,7 +45,7 @@ public class UserController {
     @Operation(summary = "用户登录", description = "用户通过学号/工号和密码进行认证")
     @PostMapping("/login")
     public ResponseResult<Map<String, Object>> login(@RequestBody Map<String, String> loginRequest) {
-        String loginIdentifier = loginRequest.get("username");
+        String loginIdentifier = loginRequest.get("username");//这里的username实际上是学号
         String password = loginRequest.get("password");
         log.info("接收到登录请求, 登录标识 (学号/工号): {}", loginIdentifier);
         try {
@@ -107,7 +107,7 @@ public class UserController {
         userInfo.put("status", currentUser.getStatus());
         userInfo.put("createTime", currentUser.getCreateTime());
         
-        // 添加学生相关信息（模拟数据，后续可从 StudentInfo 表查询）
+        // todo添加学生相关信息（模拟数据，后续可从 StudentInfo 表查询）
         if (currentUser.getRoleId() == 2) { // 学生角色
             userInfo.put("className", "计算机科学与技术2021-1班");
             userInfo.put("college", "信息工程学院");
@@ -192,7 +192,7 @@ public class UserController {
         if (currentUser == null) return ResponseResult.failure(401, "未授权或无法找到用户信息");
         log.info("接收到获取通知请求: {}", currentUser.getStudentId());
         
-        // 返回模拟数据，后续可改为真实的通知服务
+        // TODO返回模拟数据，后续可改为真实的通知服务
         List<Map<String, Object>> notifications = List.of(
             Map.of(
                 "id", 1,
@@ -224,7 +224,7 @@ public class UserController {
         if (currentUser == null) return ResponseResult.failure(401, "未授权或无法找到用户信息");
         log.info("接收到获取Dashboard统计数据请求: {}", currentUser.getStudentId());
         
-        // 返回模拟数据，后续可改为真实的数据库查询
+        //TODO 返回模拟数据，后续可改为真实的数据库查询
         Map<String, Object> stats = Map.of(
             "completedEvaluations", 5,
             "pendingEvaluations", 2,
@@ -245,7 +245,7 @@ public class UserController {
         if (currentUser == null) return ResponseResult.failure(401, "未授权或无法找到用户信息");
         log.info("接收到获取待办事项请求: {}", currentUser.getStudentId());
         
-        // 返回模拟数据，后续可改为真实的业务数据
+        // TODO返回模拟数据，后续可改为真实的业务数据
         List<Map<String, Object>> todos = List.of(
             Map.of(
                 "id", 1,
